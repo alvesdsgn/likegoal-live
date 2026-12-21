@@ -11,9 +11,9 @@
     :root {
       --page:#0c1110; --panel:#121a17; --panel-2:#18231e; --line:#26362e;
       --text:#f4f7f5; --muted:#94a69b; --accent:#f51771; --bar-bg:#303b36;
-      --widget-bg:rgba(25,29,38,.92); --widget-text:#fff; --widget-width:540px;
+      --widget-bg:transparent; --widget-text:#fff; --widget-width:540px; --icon-color:#f51771; --bar-color:#f51771;
       --font:Inter, sans-serif; --icon-size:48px; --title-size:13px; --count-size:36px;
-      --bar-height:12px; --radius:18px; --title-size:13px; --bar-opacity:.32;
+      --radius:18px; --title-size:13px;
     }
     * { box-sizing:border-box; }
     body { margin:0; min-height:100vh; background:radial-gradient(circle at 15% 0%,#1b3026 0,transparent 35%),var(--page); color:var(--text); font-family:Inter,Arial,sans-serif; }
@@ -68,6 +68,10 @@
     .widget-foot { position:relative;z-index:2;display:flex;justify-content:space-between;gap:10px;margin-top:7px;color:var(--widget-text);opacity:.9;font-size:10px;font-weight:700;text-shadow:0 1px 6px #000; }
     .widget-icon { z-index:2;filter:drop-shadow(0 2px 8px #0008); }
     .widget-icon.like-bump { animation:likeBump .55s ease; }
+    .widget-title.title-pulse { animation:titlePulse 2s ease-in-out infinite; }
+    .widget-title.title-glow { animation:titleGlow 1.8s ease-in-out infinite; }
+    @keyframes titlePulse { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:.72;transform:scale(1.025)} }
+    @keyframes titleGlow { 0%,100%{filter:drop-shadow(0 0 0 transparent)} 50%{filter:drop-shadow(0 0 7px var(--icon-color))} }
     .widget.celebrating { animation:goalCelebrate .8s ease; }
     .widget-celebration { display:none;position:absolute;inset:0;z-index:5;align-items:center;justify-content:center;flex-direction:column;gap:5px;background:radial-gradient(circle,#17251ddd,#101713bb);text-align:center;font-weight:900;letter-spacing:1px;text-shadow:0 2px 8px #000;pointer-events:none; }
     .widget-celebration strong { color:var(--accent);font-size:clamp(16px,4vw,24px); }
@@ -82,13 +86,13 @@
     @keyframes confettiFloat { 0%,100%{transform:translateY(8px) rotate(-5deg)} 50%{transform:translateY(-8px) rotate(5deg)} }
     .control-card { margin-top:14px;padding:15px;border:1px solid #2a4034;border-radius:15px;background:linear-gradient(145deg,#17251d,#101813); }
     .control-card .section-label:first-child { margin-top:0; }
-    .widget-icon { position:absolute;left:20px;top:50%;transform:translateY(-50%);width:var(--icon-size);height:var(--icon-size);display:grid;place-items:center;color:var(--accent); }
+    .widget .widget-icon { position:absolute;left:20px;top:50%;transform:translateY(-50%);width:var(--icon-size);height:var(--icon-size);display:grid;place-items:center;color:var(--icon-color); }
     .widget-icon svg { width:100%;height:100%;fill:currentColor; }
     .widget-icon .emoji { font-size:var(--icon-size);line-height:1; }
     .widget-title { margin:0 0 5px;font-size:var(--title-size);font-weight:800;letter-spacing:1px;text-transform:uppercase;opacity:.83; }
     .widget-count { margin:0;font-size:var(--count-size);font-weight:900;letter-spacing:-1.5px;line-height:1.05;white-space:nowrap; }
-    .widget-track { height:var(--bar-height);margin-top:12px;background:var(--bar-bg);border-radius:999px;overflow:hidden; }
-    .widget-progress { width:0;height:100%;background:var(--accent);border-radius:999px;transition:width .5s ease; }
+    .widget-track { position:absolute;inset:0;margin:0;height:auto;background:transparent;border-radius:inherit;overflow:hidden;z-index:0; }
+    .widget-progress { width:0;height:100%;background:var(--bar-color);border-radius:inherit;transition:width .5s ease;box-shadow:0 0 20px var(--bar-color); }
     .widget-foot { display:flex;justify-content:space-between;gap:10px;margin-top:6px;color:var(--widget-text);opacity:.65;font-size:10px;font-weight:600; }
     .widget > :not(.widget-track):not(.widget-celebration) { z-index:2; }
     .widget-title,.widget-count { position:relative;z-index:2; }
@@ -143,12 +147,7 @@
           <input id="goalInterval" type="number" min="1" step="1" value="500" placeholder="Ex.: 200">
           <div class="hint">Exemplo: 200 gera metas de 200, 400, 600… A próxima meta sempre será o próximo múltiplo acima dos likes atuais.</div>
         </div>
-        <div class="field" style="margin-top:12px">
-          <label for="initialLikes">Likes iniciais (opcional)</label>
-          <input id="initialLikes" type="number" min="0" step="1" placeholder="Deixe vazio para usar a contagem da live">
-          <div class="hint">Use apenas se quiser simular uma contagem na prévia antes da live começar.</div>
-        </div>
-        <div class="btn-row">
+          <div class="btn-row">
           <button class="btn btn-primary" id="connectBtn" type="button">Salvar e procurar live</button>
           <button class="btn btn-secondary" id="stopBtn" type="button">Parar busca</button>
         </div>
@@ -158,32 +157,21 @@
         <div class="grid-2">
           <div class="field"><label for="fontFamily">Fonte</label><select id="fontFamily"><option value="Inter, sans-serif">Inter</option><option value="Roboto, sans-serif">Roboto</option><option value="Montserrat, sans-serif">Montserrat</option><option value="Oswald, sans-serif">Oswald</option><option value="Orbitron, sans-serif">Orbitron</option></select></div>
           <div class="field"><label for="titleText">Texto superior</label><input id="titleText" type="text" maxlength="32" value="DEIXE O LIKE!"></div>
-          <div class="field"><label for="accentColor">Cor do like e da barra</label><input id="accentColor" type="color" value="#f51771"></div>
+          <div class="field"><label for="iconColor">Cor do ícone</label><input id="iconColor" type="color" value="#f51771"></div>
+          <div class="field"><label for="barColor">Cor da barra</label><input id="barColor" type="color" value="#f51771"></div>
           <div class="field"><label for="textColor">Cor dos textos</label><input id="textColor" type="color" value="#ffffff"></div>
-          <div class="field"><label for="widgetBg">Fundo do widget</label><input id="widgetBg" type="color" value="#252a35"></div>
-          <div class="field"><label for="trackColor">Fundo da barra</label><input id="trackColor" type="color" value="#3b414d"></div>
-          <div class="field"><label for="barOpacity">Opacidade da barra</label><input id="barOpacity" type="range" min="10" max="100" value="32"></div>
           <div class="field"><label for="titleSize">Tamanho do texto superior</label><input id="titleSize" type="range" min="9" max="22" value="13"></div>
-        </div>
-        <div class="control-card"><div class="section-label">Ícone de like</div>
-        <div class="icon-picker" id="iconPicker">
-          <button class="icon-option active" type="button" data-icon="thumb" aria-label="Joinha">👍</button>
-          <button class="icon-option" type="button" data-icon="heart" aria-label="Coração">♥</button>
-          <button class="icon-option" type="button" data-icon="fire" aria-label="Fogo">🔥</button>
-          <button class="icon-option" type="button" data-icon="star" aria-label="Estrela">★</button>
-          <button class="icon-option" type="button" data-icon="hand" aria-label="Mão">✋</button>
-          <button class="icon-option" type="button" data-icon="clap" aria-label="Palmas">👏</button>
         </div>
         <div class="section-label">Tamanho e formato</div>
         <div class="grid-2">
           <div class="field"><label for="countSize">Tamanho dos números</label><input id="countSize" type="range" min="22" max="58" value="36"></div>
           <div class="field"><label for="iconSize">Tamanho do ícone</label><input id="iconSize" type="range" min="28" max="68" value="48"></div>
-          <div class="field"><label for="barHeight">Altura da barra</label><input id="barHeight" type="range" min="5" max="20" value="12"></div>
           <div class="field"><label for="cornerRadius">Arredondamento</label><input id="cornerRadius" type="range" min="0" max="30" value="18"></div>
         </div>
         <div class="btn-row"><button class="btn btn-secondary full" id="saveAppearanceBtn" type="button">Salvar aparência</button></div></div>
         <div class="control-card"><div class="section-label">Animações</div><div class="grid-2">
-          <div class="field"><label for="likeAnimation">Animação ao receber likes</label><select id="likeAnimation"><option value="pulse">Pulsar</option><option value="off">Desativada</option></select></div>
+          <div class="field"><label for="likeAnimation">Animação do ícone</label><select id="likeAnimation"><option value="pulse">Pulsar</option><option value="off">Desativada</option></select></div>
+          <div class="field"><label for="titleAnimation">Animação do texto superior</label><select id="titleAnimation"><option value="pulse">Pulsar suave</option><option value="glow">Brilho</option><option value="off">Desativada</option></select></div>
           <div class="field"><label for="celebrationEffect">Efeito ao atingir a meta</label><select id="celebrationEffect"><option value="confetti">Comemoração</option><option value="glow">Brilho</option><option value="off">Desativado</option></select></div>
           <div class="field"><label for="celebrationText">Texto da conquista</label><input id="celebrationText" type="text" maxlength="36" value="META ALCANÇADA!"></div>
           <div class="field"><label for="celebrationDuration">Duração da comemoração</label><input id="celebrationDuration" type="range" min="2" max="10" value="4"></div>
@@ -232,11 +220,10 @@
 
     const STORAGE_KEY = "likegoal_live_settings_v1";
     const DEFAULTS = {
-      channelUrl:"", initialLikes:"", goalInterval:500, fontFamily:"Inter, sans-serif",
-      titleText:"DEIXE O LIKE!", accentColor:"#f51771", textColor:"#ffffff",
-      widgetBg:"#252a35", trackColor:"#3b414d", icon:"thumb",
-      countSize:36, iconSize:48, barHeight:12, cornerRadius:18, titleSize:13, barOpacity:32,
-      likeAnimation:"pulse", celebrationEffect:"confetti", celebrationText:"META ALCANÇADA!", celebrationDuration:4
+      channelUrl:"", goalInterval:500, fontFamily:"Inter, sans-serif",
+      titleText:"DEIXE O LIKE!", iconColor:"#f51771", barColor:"#f51771", textColor:"#ffffff",
+      countSize:36, iconSize:48, cornerRadius:18, titleSize:13,
+      likeAnimation:"pulse", titleAnimation:"pulse", celebrationEffect:"confetti", celebrationText:"META ALCANÇADA!", celebrationDuration:4
     };
     let settings = {...DEFAULTS};
     let channelId = "";
@@ -275,29 +262,28 @@
     }
     function saveSettings() {
       if (!widgetMode) {
-        ["channelUrl","initialLikes","goalInterval","fontFamily","titleText","accentColor","textColor","widgetBg","trackColor","countSize","iconSize","barHeight","cornerRadius","titleSize","barOpacity","likeAnimation","celebrationEffect","celebrationText","celebrationDuration"].forEach(key => { if ($(key)) settings[key] = $(key).type === "range" ? Number($(key).value) : $(key).value; });
+        ["channelUrl","goalInterval","fontFamily","titleText","iconColor","barColor","textColor","countSize","iconSize","cornerRadius","titleSize","likeAnimation","titleAnimation","celebrationEffect","celebrationText","celebrationDuration"].forEach(key => { if ($(key)) settings[key] = $(key).type === "range" ? Number($(key).value) : $(key).value; });
       }
       localStorage.setItem(STORAGE_KEY, JSON.stringify(settings));
     }
     function applyAppearance() {
       const root = document.documentElement;
       root.style.setProperty("--font", settings.fontFamily);
-      root.style.setProperty("--accent", settings.accentColor);
+      root.style.setProperty("--accent", settings.iconColor);
+      root.style.setProperty("--icon-color", settings.iconColor);
+      root.style.setProperty("--bar-color", settings.barColor);
       root.style.setProperty("--widget-text", settings.textColor);
-      root.style.setProperty("--widget-bg", hexToRgba(settings.widgetBg, .94));
-      root.style.setProperty("--bar-bg", settings.trackColor);
+      root.style.setProperty("--widget-bg", "transparent");
       root.style.setProperty("--count-size", `${settings.countSize}px`);
       root.style.setProperty("--icon-size", `${settings.iconSize}px`);
-      root.style.setProperty("--bar-height", `${settings.barHeight}px`);
       root.style.setProperty("--radius", `${settings.cornerRadius}px`);
       root.style.setProperty("--title-size", `${settings.titleSize || 13}px`);
-      root.style.setProperty("--bar-opacity", String(Math.max(10,Math.min(100,Number(settings.barOpacity ?? 32)))/100));
       document.querySelectorAll(".celebration-label").forEach(el => el.textContent = settings.celebrationText || "META ALCANÇADA!");
       ["preview","obs"].forEach(prefix => {
         const icon = $(prefix + "Icon");
-        if (icon) icon.innerHTML = ICONS[settings.icon] || ICONS.thumb;
+        if (icon) icon.innerHTML = ICONS.thumb;
         const title = $(prefix + "Title");
-        if (title) title.textContent = settings.titleText || "DEIXE O LIKE!";
+        if (title) { title.textContent = settings.titleText || "DEIXE O LIKE!"; title.classList.toggle("title-pulse",settings.titleAnimation==="pulse"); title.classList.toggle("title-glow",settings.titleAnimation==="glow"); }
       });
     }
     function hexToRgba(hex, alpha) {
@@ -386,7 +372,6 @@
       if (data && data.channelId && $("liveChannel")) {
         $("liveChannel").textContent = "Canal conectado (" + data.channelId + ") · aguardando transmissão pública.";
       }
-      if (settings.initialLikes !== "") renderLikes(Number(settings.initialLikes) || 0);
     }
 
     async function checkLive() {
@@ -424,7 +409,6 @@
 
     async function connect() {
       settings.channelUrl = $("channelUrl").value.trim();
-      settings.initialLikes = $("initialLikes").value.trim();
       settings.goalInterval = Math.max(1, Math.floor(Number($("goalInterval").value) || 500));
       $("goalInterval").value = settings.goalInterval;
       if (!settings.channelUrl) {
@@ -436,8 +420,7 @@
       saveSettings();
       stopSearch();
       searching = true;
-      const initial = settings.initialLikes === "" ? 0 : Number(settings.initialLikes);
-      renderLikes(initial);
+      renderLikes(0, false);
       message("Conectando ao canal e procurando transmissão…");
       setStatus("Conectando…");
       await checkLive();
@@ -454,21 +437,16 @@
       if ($("liveChannel")) $("liveChannel").textContent = "Clique em “Salvar e procurar live” para retomar.";
     }
     function bindControls() {
-      const appearanceIds = ["fontFamily","titleText","accentColor","textColor","widgetBg","trackColor","countSize","iconSize","barHeight","cornerRadius","titleSize","barOpacity","likeAnimation","celebrationEffect","celebrationText","celebrationDuration"];
+      const appearanceIds = ["fontFamily","titleText","iconColor","barColor","textColor","countSize","iconSize","cornerRadius","titleSize","likeAnimation","titleAnimation","celebrationEffect","celebrationText","celebrationDuration"];
       appearanceIds.forEach(id => {
         $(id).addEventListener("input", () => {
           settings[id] = $(id).type === "range" ? Number($(id).value) : $(id).value;
           applyAppearance();
-          if (id === "countSize" || id === "iconSize" || id === "barHeight" || id === "cornerRadius") {
+          if (id === "countSize" || id === "iconSize" || id === "cornerRadius") {
             // CSS values update immediately while dragging.
           }
         });
       });
-      document.querySelectorAll(".icon-option").forEach(btn => btn.addEventListener("click", () => {
-        settings.icon = btn.dataset.icon;
-        document.querySelectorAll(".icon-option").forEach(b => b.classList.toggle("active", b === btn));
-        applyAppearance();
-      }));
       $("saveAppearanceBtn").addEventListener("click", () => { saveSettings(); message("Aparência salva neste navegador."); });
       $("goalInterval").addEventListener("input", () => {
         settings.goalInterval = Math.max(1, Math.floor(Number($("goalInterval").value) || 500));
@@ -477,7 +455,7 @@
       $("connectBtn").addEventListener("click", connect);
       $("stopBtn").addEventListener("click", stopSearch);
       $("resetBtn").addEventListener("click", () => {
-        if (!confirm("Restaurar as configurações visuais padrão? A chave e o canal também serão apagados.")) return;
+        if (!confirm("Restaurar as configurações visuais padrão? O canal também será apagado.")) return;
         stopSearch(); settings = {...DEFAULTS}; localStorage.removeItem(STORAGE_KEY); loadSettings(); renderLikes(0);
         message("Configurações restauradas.");
       });
