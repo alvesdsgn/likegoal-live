@@ -13,7 +13,7 @@
       --text:#f4f7f5; --muted:#94a69b; --accent:#f51771; --bar-bg:#303b36;
       --widget-bg:rgba(25,29,38,.92); --widget-text:#fff; --widget-width:540px;
       --font:Inter, sans-serif; --icon-size:48px; --title-size:13px; --count-size:36px;
-      --bar-height:12px; --radius:18px;
+      --bar-height:12px; --radius:18px; --title-size:13px; --bar-opacity:.32;
     }
     * { box-sizing:border-box; }
     body { margin:0; min-height:100vh; background:radial-gradient(circle at 15% 0%,#1b3026 0,transparent 35%),var(--page); color:var(--text); font-family:Inter,Arial,sans-serif; }
@@ -59,7 +59,27 @@
     .preview-top strong { font-size:13px; }
     .preview-top span { color:var(--muted);font-size:11px; }
     .stage { min-height:250px;padding:24px 14px;display:grid;place-items:center;border:1px dashed #3a4b41;border-radius:16px;background:linear-gradient(45deg,#101713 25%,#131d17 25%,#131d17 50%,#101713 50%,#101713 75%,#131d17 75%);background-size:22px 22px;overflow:hidden; }
-    .widget { position:relative;width:min(100%,var(--widget-width));min-height:84px;padding:16px 20px 15px 84px;background:var(--widget-bg);color:var(--widget-text);border-radius:var(--radius);overflow:hidden;box-shadow:0 10px 35px #0005;font-family:var(--font); }
+    .widget { position:relative;width:min(100%,var(--widget-width));min-height:96px;padding:17px 20px 15px 84px;background:var(--widget-bg);color:var(--widget-text);border-radius:var(--radius);overflow:hidden;box-shadow:0 10px 35px #0005;font-family:var(--font);isolation:isolate; }
+    .widget > :not(.widget-track):not(.widget-celebration) { position:relative;z-index:2; }
+    .widget-track { position:absolute;inset:0;margin:0;height:auto;border-radius:inherit;overflow:hidden;z-index:0;background:var(--bar-bg);opacity:var(--bar-opacity); }
+    .widget-progress { height:100%;background:var(--accent);border-radius:inherit;transition:width .65s cubic-bezier(.2,.75,.25,1);box-shadow:0 0 22px var(--accent); }
+    .widget-title { font-size:var(--title-size);text-shadow:0 2px 8px #0009; }
+    .widget-count { text-shadow:0 2px 10px #0009; }
+    .widget-foot { position:relative;z-index:2;display:flex;justify-content:space-between;gap:10px;margin-top:7px;color:var(--widget-text);opacity:.9;font-size:10px;font-weight:700;text-shadow:0 1px 6px #000; }
+    .widget-icon { z-index:2;filter:drop-shadow(0 2px 8px #0008); }
+    .widget-icon.like-bump { animation:likeBump .55s ease; }
+    .widget.celebrating { animation:goalCelebrate .8s ease; }
+    .widget-celebration { display:none;position:absolute;inset:0;z-index:5;align-items:center;justify-content:center;flex-direction:column;gap:5px;background:radial-gradient(circle,#17251ddd,#101713bb);text-align:center;font-weight:900;letter-spacing:1px;text-shadow:0 2px 8px #000;pointer-events:none; }
+    .widget-celebration strong { color:var(--accent);font-size:clamp(16px,4vw,24px); }
+    .widget-celebration span { font-size:11px; }
+    .widget.celebrating .widget-celebration { display:flex;animation:celebrationIn .35s ease both; }
+    .widget.celebrating .widget-celebration:after { content:"✦  ✧  ✦  ✧  ✦";position:absolute;inset:12px;display:grid;place-items:center;color:var(--accent);font-size:22px;letter-spacing:18px;opacity:.65;animation:confettiFloat 1.8s ease-in-out infinite; }
+    @keyframes likeBump { 0%,100%{transform:translateY(-50%) scale(1)} 35%{transform:translateY(-50%) scale(1.35) rotate(-9deg)} 65%{transform:translateY(-50%) scale(.92) rotate(7deg)} }
+    @keyframes goalCelebrate { 0%,100%{transform:scale(1)} 35%{transform:scale(1.035)} 65%{transform:scale(.99)} }
+    @keyframes celebrationIn { from{opacity:0;transform:scale(.92)} to{opacity:1;transform:scale(1)} }
+    @keyframes confettiFloat { 0%,100%{transform:translateY(8px) rotate(-5deg)} 50%{transform:translateY(-8px) rotate(5deg)} }
+    .control-card { margin-top:14px;padding:15px;border:1px solid #2a4034;border-radius:15px;background:linear-gradient(145deg,#17251d,#101813); }
+    .control-card .section-label:first-child { margin-top:0; }
     .widget-icon { position:absolute;left:20px;top:50%;transform:translateY(-50%);width:var(--icon-size);height:var(--icon-size);display:grid;place-items:center;color:var(--accent); }
     .widget-icon svg { width:100%;height:100%;fill:currentColor; }
     .widget-icon .emoji { font-size:var(--icon-size);line-height:1; }
@@ -132,8 +152,10 @@
           <div class="field"><label for="textColor">Cor dos textos</label><input id="textColor" type="color" value="#ffffff"></div>
           <div class="field"><label for="widgetBg">Fundo do widget</label><input id="widgetBg" type="color" value="#252a35"></div>
           <div class="field"><label for="trackColor">Fundo da barra</label><input id="trackColor" type="color" value="#3b414d"></div>
+          <div class="field"><label for="barOpacity">Opacidade da barra</label><input id="barOpacity" type="range" min="10" max="100" value="32"></div>
+          <div class="field"><label for="titleSize">Tamanho do texto superior</label><input id="titleSize" type="range" min="9" max="22" value="13"></div>
         </div>
-        <div class="section-label">Ícone de like</div>
+        <div class="control-card"><div class="section-label">Ícone de like</div>
         <div class="icon-picker" id="iconPicker">
           <button class="icon-option active" type="button" data-icon="thumb" aria-label="Joinha">👍</button>
           <button class="icon-option" type="button" data-icon="heart" aria-label="Coração">♥</button>
@@ -149,7 +171,13 @@
           <div class="field"><label for="barHeight">Altura da barra</label><input id="barHeight" type="range" min="5" max="20" value="12"></div>
           <div class="field"><label for="cornerRadius">Arredondamento</label><input id="cornerRadius" type="range" min="0" max="30" value="18"></div>
         </div>
-        <div class="btn-row"><button class="btn btn-secondary full" id="saveAppearanceBtn" type="button">Salvar aparência</button></div>
+        <div class="btn-row"><button class="btn btn-secondary full" id="saveAppearanceBtn" type="button">Salvar aparência</button></div></div>
+        <div class="control-card"><div class="section-label">Animações</div><div class="grid-2">
+          <div class="field"><label for="likeAnimation">Animação ao receber likes</label><select id="likeAnimation"><option value="pulse">Pulsar</option><option value="off">Desativada</option></select></div>
+          <div class="field"><label for="celebrationEffect">Efeito ao atingir a meta</label><select id="celebrationEffect"><option value="confetti">Comemoração</option><option value="glow">Brilho</option><option value="off">Desativado</option></select></div>
+          <div class="field"><label for="celebrationText">Texto da conquista</label><input id="celebrationText" type="text" maxlength="36" value="META ALCANÇADA!"></div>
+          <div class="field"><label for="celebrationDuration">Duração da comemoração</label><input id="celebrationDuration" type="range" min="2" max="10" value="4"></div>
+        </div><p class="hint">A comemoração acontece uma vez por meta; o contador avança automaticamente para o próximo objetivo.</p></div>
         <div class="notice">A meta avança automaticamente conforme o intervalo escolhido. Exemplo: intervalo 200 → 200, 400, 600, 800…</div>
       </section>
 
@@ -161,7 +189,7 @@
               <div class="widget-icon" id="previewIcon"><span class="emoji">👍</span></div>
               <p class="widget-title" id="previewTitle">DEIXE O LIKE!</p>
               <p class="widget-count"><span id="previewLikes">0</span> / <span id="previewGoal">500</span></p>
-              <div class="widget-track"><div class="widget-progress" id="previewProgress"></div></div>
+              <div class="widget-track"><div class="widget-progress" id="previewProgress"></div></div><div class="widget-celebration"><strong class="celebration-label">META ALCANÇADA!</strong><span>VOCÊ CONSEGUIU!</span></div>
               <div class="widget-foot"><span id="previewPercent">0% da meta</span><span>YOUTUBE LIVE</span></div>
             </div>
           </div>
@@ -179,7 +207,7 @@
       <div class="widget-icon" id="obsIcon"><span class="emoji">👍</span></div>
       <p class="widget-title" id="obsTitle">DEIXE O LIKE!</p>
       <p class="widget-count"><span id="obsLikes">0</span> / <span id="obsGoal">500</span></p>
-      <div class="widget-track"><div class="widget-progress" id="obsProgress"></div></div>
+      <div class="widget-track"><div class="widget-progress" id="obsProgress"></div></div><div class="widget-celebration"><strong class="celebration-label">META ALCANÇADA!</strong><span>VOCÊ CONSEGUIU!</span></div>
       <div class="widget-foot"><span id="obsPercent">0% da meta</span><span>YOUTUBE LIVE</span></div>
     </div>
   </div>
@@ -197,7 +225,8 @@
       channelUrl:"", initialLikes:"", goalInterval:500, fontFamily:"Inter, sans-serif",
       titleText:"DEIXE O LIKE!", accentColor:"#f51771", textColor:"#ffffff",
       widgetBg:"#252a35", trackColor:"#3b414d", icon:"thumb",
-      countSize:36, iconSize:48, barHeight:12, cornerRadius:18
+      countSize:36, iconSize:48, barHeight:12, cornerRadius:18, titleSize:13, barOpacity:32,
+      likeAnimation:"pulse", celebrationEffect:"confetti", celebrationText:"META ALCANÇADA!", celebrationDuration:4
     };
     let settings = {...DEFAULTS};
     let channelId = "";
@@ -236,7 +265,7 @@
     }
     function saveSettings() {
       if (!widgetMode) {
-        ["channelUrl","initialLikes","goalInterval","fontFamily","titleText","accentColor","textColor","widgetBg","trackColor","countSize","iconSize","barHeight","cornerRadius"].forEach(key => { if ($(key)) settings[key] = $(key).value; });
+        ["channelUrl","initialLikes","goalInterval","fontFamily","titleText","accentColor","textColor","widgetBg","trackColor","countSize","iconSize","barHeight","cornerRadius","titleSize","barOpacity","likeAnimation","celebrationEffect","celebrationText","celebrationDuration"].forEach(key => { if ($(key)) settings[key] = $(key).type === "range" ? Number($(key).value) : $(key).value; });
       }
       localStorage.setItem(STORAGE_KEY, JSON.stringify(settings));
     }
@@ -251,6 +280,9 @@
       root.style.setProperty("--icon-size", `${settings.iconSize}px`);
       root.style.setProperty("--bar-height", `${settings.barHeight}px`);
       root.style.setProperty("--radius", `${settings.cornerRadius}px`);
+      root.style.setProperty("--title-size", `${settings.titleSize || 13}px`);
+      root.style.setProperty("--bar-opacity", String(Math.max(10,Math.min(100,Number(settings.barOpacity ?? 32)))/100));
+      document.querySelectorAll(".celebration-label").forEach(el => el.textContent = settings.celebrationText || "META ALCANÇADA!");
       ["preview","obs"].forEach(prefix => {
         const icon = $(prefix + "Icon");
         if (icon) icon.innerHTML = ICONS[settings.icon] || ICONS.thumb;
@@ -269,8 +301,21 @@
       return (Math.floor(Math.max(0, likes) / interval) + 1) * interval;
     }
     function formatNumber(value) { return Math.floor(value || 0).toLocaleString("pt-BR"); }
-    function renderLikes(likes) {
+    let lastCelebratedGoal = 0;
+    function animateLike() {
+      if (settings.likeAnimation === "off") return;
+      ["previewIcon","obsIcon"].forEach(id => { const el=$(id); if(el){el.classList.remove("like-bump");void el.offsetWidth;el.classList.add("like-bump");} });
+    }
+    function celebrateGoal(goal) {
+      if (settings.celebrationEffect === "off" || lastCelebratedGoal === goal) return;
+      lastCelebratedGoal = goal;
+      ["previewWidget","obsWidget"].forEach(id => { const el=$(id); if(!el)return; el.classList.remove("celebrating");void el.offsetWidth;el.classList.add("celebrating");setTimeout(()=>el.classList.remove("celebrating"),Math.max(2,Math.min(10,Number(settings.celebrationDuration)||4))*1000); });
+    }
+    function renderLikes(likes, animate=true) {
+      const previousLikes=lastLikes, previousGoal=nextGoal(lastLikes);
       lastLikes = Math.max(0, Number(likes) || 0);
+      if(animate && lastLikes>previousLikes) animateLike();
+      if(animate && previousLikes>0 && lastLikes>=previousGoal) celebrateGoal(previousGoal);
       const goal = nextGoal(lastLikes);
       const progress = Math.min(100, (lastLikes / goal) * 100);
       ["preview","obs"].forEach(prefix => {
@@ -399,7 +444,7 @@
       if ($("liveChannel")) $("liveChannel").textContent = "Clique em “Salvar e procurar live” para retomar.";
     }
     function bindControls() {
-      const appearanceIds = ["fontFamily","titleText","accentColor","textColor","widgetBg","trackColor","countSize","iconSize","barHeight","cornerRadius"];
+      const appearanceIds = ["fontFamily","titleText","accentColor","textColor","widgetBg","trackColor","countSize","iconSize","barHeight","cornerRadius","titleSize","barOpacity","likeAnimation","celebrationEffect","celebrationText","celebrationDuration"];
       appearanceIds.forEach(id => {
         $(id).addEventListener("input", () => {
           settings[id] = $(id).type === "range" ? Number($(id).value) : $(id).value;
@@ -436,7 +481,7 @@
       });
     }
     loadSettings();
-    renderLikes(0);
+    renderLikes(0, false);
     if (!widgetMode) {
       bindControls();
     } else {
