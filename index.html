@@ -74,6 +74,8 @@
     .widget-celebration span { font-size:11px; }
     .widget.celebrating .widget-celebration { display:flex;animation:celebrationIn .35s ease both; }
     .widget.celebrating .widget-celebration:after { content:"✦  ✧  ✦  ✧  ✦";position:absolute;inset:12px;display:grid;place-items:center;color:var(--accent);font-size:22px;letter-spacing:18px;opacity:.65;animation:confettiFloat 1.8s ease-in-out infinite; }
+    .widget.celebration-glow.celebrating .widget-celebration:after { content:none; }
+    .widget.celebration-glow.celebrating { box-shadow:0 0 22px var(--accent),0 0 55px var(--accent); }
     @keyframes likeBump { 0%,100%{transform:translateY(-50%) scale(1)} 35%{transform:translateY(-50%) scale(1.35) rotate(-9deg)} 65%{transform:translateY(-50%) scale(.92) rotate(7deg)} }
     @keyframes goalCelebrate { 0%,100%{transform:scale(1)} 35%{transform:scale(1.035)} 65%{transform:scale(.99)} }
     @keyframes celebrationIn { from{opacity:0;transform:scale(.92)} to{opacity:1;transform:scale(1)} }
@@ -317,7 +319,7 @@
     function celebrateGoal(goal) {
       if (settings.celebrationEffect === "off" || lastCelebratedGoal === goal) return;
       lastCelebratedGoal = goal;
-      ["previewWidget","obsWidget"].forEach(id => { const el=$(id); if(!el)return; el.classList.remove("celebrating");void el.offsetWidth;el.classList.add("celebrating");setTimeout(()=>el.classList.remove("celebrating"),Math.max(2,Math.min(10,Number(settings.celebrationDuration)||4))*1000); });
+      ["previewWidget","obsWidget"].forEach(id => { const el=$(id); if(!el)return; el.classList.remove("celebrating","celebration-glow");if(settings.celebrationEffect==="glow")el.classList.add("celebration-glow");void el.offsetWidth;el.classList.add("celebrating");setTimeout(()=>el.classList.remove("celebrating","celebration-glow"),Math.max(2,Math.min(10,Number(settings.celebrationDuration)||4))*1000); });
     }
     function renderLikes(likes, animate=true) {
       const previousLikes=lastLikes, previousGoal=nextGoal(lastLikes);
