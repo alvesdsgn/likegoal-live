@@ -319,33 +319,55 @@
       $("message").classList.toggle("error", error);
     }
     const API_BASE = "https://likegoal-api.flavioadesigner.workers.dev";
+    const LIVE_POLL_MS = 20000;
+    const OFFLINE_POLL_MS = 30000;
+    const ERROR_RETRY_MS = 30000;
 
     function parseChannelInput(input) {
       const raw = String(input || "").trim();
       if (!raw) throw new Error("Informe o link do canal do YouTube.");
-      if (/^UC[\\w-]{20,}$/.test(raw)) return raw;
+      if (/^UC[\w-]{20,}$/i.test(raw)) return raw;
       if (raw.startsWith("@")) return raw;
       let url;
       try { url = new URL(raw.includes("://") ? raw : "https://" + raw); }
       catch (_) { throw new Error("Informe um link válido do canal do YouTube."); }
-      if (!/(^|\\.)youtube\\.com$/i.test(url.hostname)) {
+      if (!/(^|\.)youtube\.com$/i.test(url.hostname)) {
         throw new Error("O link precisa ser de um canal do YouTube.");
       }
       const parts = url.pathname.split("/").filter(Boolean);
       if (!parts.length) throw new Error("Não encontrei o identificador do canal nesse link.");
       if (parts[0].startsWith("@")) return parts[0];
-      if (parts[0] === "channel" && parts[1]) return parts[1];
-      if (parts[0] === "user" && parts[1]) return parts[1];
+      if (parts[0].toLowerCase() === "channel" && parts[1]) return parts[1];
+      if (parts[0].toLowerCase() === "user" && parts[1]) return parts[1];
       throw new Error("Use um link youtube.com/@canal ou youtube.com/channel/ID.");
     }
 
     async function fetchLiveStatus() {
       const channel = parseChannelInput(settings.channelUrl);
       const url = API_BASE + "/api/live?channel=" + encodeURIComponent(channel);
-      const response = await fetch(url, { method: "GET", cache: "no-store" });
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), 12000);
+      let response;
+
+      try {
+        response = await fetch(url, {
+          method: "GET",
+          cache: "no-store",
+          signal: controller.signal
+        });
+      } catch (error) {
+        if (error.name === "AbortError") {
+          throw new Error("A consulta demorou demais. Tentaremos novamente em instantes.");
+        }
+        throw new Error("Não foi possível alcançar o serviço do LikeGoal.");
+      } finally {
+        clearTimeout(timeout);
+      }
+
       let data;
       try { data = await response.json(); }
-      catch (_) { throw new Error("A API retornou uma resposta inválida."); }
+      catch (_) { throw new Error("O serviço retornou uma resposta inválida."); }
+
       if (!response.ok || data.ok === false) {
         throw new Error(data.error || data.message || "Não foi possível consultar o canal.");
       }
@@ -354,37 +376,54 @@
 
     function showOffline(data) {
       currentVideoId = "";
-      setStatus("Canal ainda não está ao vivo");
-      if ($("liveTitle")) $("liveTitle").textContent = "Aguardando a próxima live";
-      if ($("liveChannel")) $("liveChannel").textContent = "Canal conectado · a busca será repetida automaticamente.";
-      if (data && data.channelId && $("liveChannel")) {
-        $("liveChannel").textContent = "Canal conectado (" + data.channelId + ") · aguardando transmissão pública.";
+      setStatus("Canal conectado");
+      if ($("liveTitle")) $("liveTitle").textContent = "Aguardando transmissão ao vivo";
+      if ($("liveChannel")) {
+        $("liveChannel").textContent = data && data.channelId
+          ? "Canal identificado · aguardando uma live pública."
+          : "Canal conectado · aguardando transmissão pública.";
       }
+      if ($("message")) message("Canal conectado. Aguardando uma transmissão pública.");
     }
 
     async function checkLive() {
       if (!searching || apiBusy) return;
       apiBusy = true;
       try {
-        setStatus("Verificando canal…");
         const data = await fetchLiveStatus();
+
+        if (!searching) return;
+
         if (!data.isLive) {
           showOffline(data);
-          message("Nenhuma live pública encontrada. Nova verificação em 15 minutos.");
-          scheduleNextCheck(15 * 60 * 1000);
+          scheduleNextCheck(OFFLINE_POLL_MS);
           return;
         }
+
         currentVideoId = data.videoId || "";
         renderLikes(Number(data.likeCount) || 0);
+
         if ($("liveTitle")) $("liveTitle").textContent = data.title || "Transmissão ao vivo";
-        if ($("liveChannel")) $("liveChannel").textContent = "Live detectada · " + (data.concurrentViewers ? formatNumber(data.concurrentViewers) + " espectadores simultâneos" : "acompanhamento automático");
-        setStatus("Live encontrada", true);
-        message("Transmissão encontrada! Likes atualizados automaticamente.");
-        scheduleNextCheck(30000);
+        if ($("liveChannel")) {
+          const viewers = Number(data.concurrentViewers) || 0;
+          $("liveChannel").textContent = viewers
+            ? "Transmissão ao vivo · " + formatNumber(viewers) + " espectadores simultâneos"
+            : "Transmissão ao vivo · likes sincronizados automaticamente";
+        }
+
+        setStatus("Ao vivo", true);
+        if ($("message")) {
+          message(data.cached
+            ? "Live conectada · exibindo os dados mais recentes disponíveis."
+            : "Live conectada · likes sincronizados.");
+        }
+        scheduleNextCheck(LIVE_POLL_MS);
+
       } catch (error) {
-        setStatus("Erro na conexão");
-        message(error.message, true);
-        scheduleNextCheck(5 * 60 * 1000);
+        if (!searching) return;
+        setStatus("Reconectando…");
+        message(error.message + " Nova tentativa em 30 segundos.", true);
+        scheduleNextCheck(ERROR_RETRY_MS);
       } finally {
         apiBusy = false;
       }
@@ -392,7 +431,7 @@
 
     function scheduleNextCheck(delay) {
       if (pollTimer) clearTimeout(pollTimer);
-      pollTimer = setTimeout(checkLive, delay);
+      if (searching) pollTimer = setTimeout(checkLive, delay);
     }
 
     async function connect() {
@@ -403,13 +442,15 @@
         message("Informe o link do canal do YouTube.", true);
         return;
       }
+
       try { parseChannelInput(settings.channelUrl); }
       catch (error) { message(error.message, true); return; }
+
       saveSettings();
       stopSearch();
       searching = true;
       renderLikes(0, false);
-      message("Conectando ao canal e procurando transmissão…");
+      message("Conectando ao canal…");
       setStatus("Conectando…");
       await checkLive();
     }
@@ -422,7 +463,8 @@
       pollTimer = statsTimer = null;
       setStatus("Busca pausada");
       if ($("liveTitle")) $("liveTitle").textContent = "Busca pausada";
-      if ($("liveChannel")) $("liveChannel").textContent = "Clique em “Salvar e procurar live” para retomar.";
+      if ($("liveChannel")) $("liveChannel").textContent = "Clique em “Conectar canal” para iniciar.";
+      if ($("message")) message("Atualização pausada.");
     }
     function bindControls() {
       const appearanceIds = ["fontFamily","titleText","iconColor","barColor","textColor","countSize","iconSize","cornerRadius","titleSize","likeAnimation","titleAnimation","celebrationEffect","celebrationText","celebrationDuration"];
@@ -451,7 +493,7 @@
         saveSettings();
         const encoded = btoa(unescape(encodeURIComponent(JSON.stringify(settings))));
         const url = `${location.href.split("#")[0].split("?")[0]}?widget=1#cfg=${encoded}`;
-        const help = `URL do Browser Source do OBS:\n${url}\n\nA URL carrega as configurações do painel. Restrinja sua chave da API no Google Cloud ao domínio onde este arquivo está hospedado.`;
+        const help = `URL do Browser Source do OBS:\n${url}\n\nA URL carrega as configurações do painel. A chave da API permanece protegida no serviço do LikeGoal.`;
         try { await navigator.clipboard.writeText(url); message("URL do widget copiada! Cole-a no campo URL da Fonte de navegador do OBS."); }
         catch (_) { message(help); }
       });
